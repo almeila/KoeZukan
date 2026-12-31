@@ -6,7 +6,6 @@
 - 最小版が完成。ビルドが通り、シミュレータ（iPhone 17 Pro）で登録、録音、再生、編集、削除の動作を確認済み（2026-12-31）。
 - 実機（iPad 第10世代、iPadOS 27.2.1）に入れて動作を確認済み（2026-12-31）。iPhoneの実機とXcodeのプレビューは未確認。
 - 無料のApple IDで署名しているので、入れてから7日で起動しなくなる。アプリを消さずに上から入れ直せば、写真と声は残る。
-- 名前の自動入力は、シミュレータでは「No speech detected」になり動かない（iOSの認識機能を直接呼んでも同じ）。試すときは実機を使う。
 - 録音中に電話などが入った場合の動作は未確認。
 
 `xcode-select` がコマンドラインツールを指していると `xcodebuild` が失敗するので、`DEVELOPER_DIR` を付けてビルドする。
@@ -16,7 +15,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Koe
 ```
 
 ## 技術
-SwiftUI / SwiftData / AVFoundation / Speech / PhotosUI。iOS 17以降、Xcode 16以降、Swift 5モード。外部ライブラリなし。
+SwiftUI / SwiftData / AVFoundation / PhotosUI。iOS 17以降、Xcode 16以降、Swift 5モード。外部ライブラリなし。
 `KoeZukan/` は同期フォルダなので、ファイルを足してもプロジェクトファイルの編集は不要。
 
 ## ファイル
@@ -26,7 +25,6 @@ SwiftUI / SwiftData / AVFoundation / Speech / PhotosUI。iOS 17以降、Xcode 16
 - `AudioService.swift`：録音と再生
 - `VoiceClip.swift`：前後の無音の検出と切り取り
 - `TrimBar.swift`：声の波形と、使う範囲の調整
-- `NameRecognizer.swift`：声から名前を自動入力
 - `MediaStore.swift`：写真と声のファイル保存
 - `WordCard.swift`：SwiftDataのモデル（ファイル名だけを持つ）
 - `Assets.xcassets`：アプリアイコン（開いた図鑑、くま、声の波）
@@ -34,7 +32,8 @@ SwiftUI / SwiftData / AVFoundation / Speech / PhotosUI。iOS 17以降、Xcode 16
 - `README.md` / `docs/`：GitHubの説明ページと紹介動画（`pv.mp4` は音あり、`pv.gif` はREADME表示用）。アプリには含まれない
 
 ## 今の設計
-- 写真と声は端末内だけに保存する。音声認識も端末内で動く場合だけ使う。
+- 写真と声は端末内だけに保存する。
+- 名前は手で入力する。声からの自動入力は、実機でも動かなかったため削除した（2026-12-31）。
 - 声は同時に1つだけ流す。再生中の連打は無視する。
 - 一覧は「シール帳」。白いふちの写真を少し傾けて並べ、写真が一番大きくなる列数を自動で選ぶ。
 - こどもモードは1画面4枚まで。押すと拡大し、声が終わって1秒後に一覧へ戻る。

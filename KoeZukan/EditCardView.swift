@@ -16,7 +16,6 @@ struct EditCardView: View {
     @State private var newVoice: URL?
     @State private var clip: VoiceClip?
     @State private var name: String
-    @State private var autoFilledName: String?
     @State private var errorMessage: String?
 
     init(card: WordCard?) {
@@ -157,17 +156,7 @@ struct EditCardView: View {
                 newVoice = url
                 clip = VoiceClip(url: url)
                 clip?.trimSilence()
-                Task { await fillName(from: url) }
             }
-        }
-    }
-
-    /// 名前が空か、前回の自動入力のままなら、声から名前を入れる。手で入力した名前は変えない。
-    private func fillName(from url: URL) async {
-        guard let recognized = await NameRecognizer.recognize(url), newVoice == url else { return }
-        if trimmedName.isEmpty || name == autoFilledName {
-            name = recognized
-            autoFilledName = recognized
         }
     }
 

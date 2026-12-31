@@ -42,7 +42,7 @@ iOS 17以降、Xcode 16以降が必要です。外部ライブラリは使って
 2. 実機に入れる場合は、`Local.xcconfig` を作って `DEVELOPMENT_TEAM = 自分のチームID` と書き（またはXcodeの「Signing & Capabilities」で選び）、Bundle Identifierを自分用の名前に変えます。
 3. 実行します。
 
-SwiftUI / SwiftData / AVFoundation / Speech / PhotosUI で作っています。
+SwiftUI / SwiftData / AVFoundation / PhotosUI で作っています。
 
 ## 開発の状況
 
