@@ -21,3 +21,6 @@ build/
 
 # Claude Codeの個人設定
 .claude/settings.local.json
+
+# 署名のチームID
+Local.xcconfig

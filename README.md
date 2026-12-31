@@ -39,14 +39,14 @@
 iOS 17以降、Xcode 16以降が必要です。外部ライブラリは使っていません。
 
 1. `KoeZukan.xcodeproj` をXcodeで開きます。
-2. 実機に入れる場合は、「Signing & Capabilities」で自分のチームを選び、Bundle Identifierを自分用の名前に変えます。
+2. 実機に入れる場合は、`Local.xcconfig` を作って `DEVELOPMENT_TEAM = 自分のチームID` と書き（またはXcodeの「Signing & Capabilities」で選び）、Bundle Identifierを自分用の名前に変えます。
 3. 実行します。
 
 SwiftUI / SwiftData / AVFoundation / Speech / PhotosUI で作っています。
 
 ## 開発の状況
 
-シミュレータ（iPhone 17 Pro）で動作を確認しています。実機での動作と、録音した声から名前を自動で入力する機能は、まだ確認できていません。
+実機（iPad 第10世代）とシミュレータ（iPhone 17 Pro）で動作を確認しています。iPhoneの実機では、まだ確認していません。
 
 ---
 

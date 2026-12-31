@@ -1,0 +1,3 @@
+// 署名のチームIDは公開しない。Local.xcconfig（Gitの対象外）に次の1行を書く。
+// DEVELOPMENT_TEAM = 自分のチームID
+#include? "Local.xcconfig"
