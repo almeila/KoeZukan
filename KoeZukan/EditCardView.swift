@@ -14,6 +14,7 @@ struct EditCardView: View {
     @State private var pickedItem: PhotosPickerItem?
     @State private var newPhoto: UIImage?
     @State private var newVoice: URL?
+    @State private var clip: VoiceClip?
     @State private var name: String
     @State private var autoFilledName: String?
     @State private var errorMessage: String?
@@ -67,12 +68,32 @@ struct EditCardView: View {
                     }
                     .disabled(audio.isPreparingToRecord)
                     if let voice, !audio.isRecording, !audio.isPreparingToRecord {
-                        Button("聞いてみる", systemImage: "play.fill") { Task { await audio.play(voice) } }
+                        Button(
+                            audio.isPlaying ? "再生を止める" : "聞いてみる",
+                            systemImage: audio.isPlaying ? "stop.fill" : "play.fill"
+                        ) { audio.togglePlaying(voice, range: clip?.range) }
+
+                        if let clip = Binding($clip) {
+                            TrimBar(clip: clip, onDrag: audio.stopPlaying)
+                            HStack {
+                                Text("使う長さ \(clip.wrappedValue.length, format: .number.precision(.fractionLength(1)))秒")
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Button("無音を切り取る") {
+                                    audio.stopPlaying()
+                                    clip.wrappedValue.trimSilence()
+                                }
+                                .buttonStyle(.borderless)
+                            }
+                            .font(.subheadline)
+                        }
                     }
                 } header: {
                     Text("2. 声")
                 } footer: {
-                    Text("最長\(Int(AudioService.maxRecordingSeconds))秒まで録音できます")
+                    Text(clip == nil
+                        ? "最長\(Int(AudioService.maxRecordingSeconds))秒まで録音できます。前後の無音は自動で切り取ります。"
+                        : "青い枠の両端を動かすと、使う範囲を調整できます。")
                 }
 
                 Section("3. 名前") {
@@ -101,6 +122,7 @@ struct EditCardView: View {
         }
         .interactiveDismissDisabled()
         .task(id: pickedItem) { await loadPhoto() }
+        .onAppear { if clip == nil { clip = voice.flatMap(VoiceClip.init) } }
     }
 
     private func loadPhoto() async {
@@ -133,6 +155,8 @@ struct EditCardView: View {
                 }
                 removeTemporaryVoice()
                 newVoice = url
+                clip = VoiceClip(url: url)
+                clip?.trimSilence()
                 Task { await fillName(from: url) }
             }
         }
@@ -164,8 +188,10 @@ struct EditCardView: View {
                 if let old = photoFile { replaced.append(old) }
                 photoFile = file
             }
-            if let newVoice {
-                let file = try MediaStore.saveVoice(from: newVoice)
+            let trimmedVoice = clip?.isTrimmed == true ? try clip?.export() : nil
+            defer { if let trimmedVoice { try? FileManager.default.removeItem(at: trimmedVoice) } }
+            if let source = trimmedVoice ?? newVoice {
+                let file = try MediaStore.saveVoice(from: source)
                 created.append(file)
                 if let old = voiceFile { replaced.append(old) }
                 voiceFile = file

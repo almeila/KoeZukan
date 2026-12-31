@@ -7,7 +7,9 @@ import Observation
 final class AudioService: NSObject {
     static let maxRecordingSeconds: TimeInterval = 10
 
-    private(set) var isPlaying = false
+    /// 再生中の声。止まっていれば nil。
+    private(set) var playingURL: URL?
+    var isPlaying: Bool { playingURL != nil }
     private(set) var isRecording = false
     /// 録音を始める準備中。まだ声は録れていない。
     private(set) var isPreparingToRecord = false
@@ -45,12 +47,12 @@ final class AudioService: NSObject {
 
     // MARK: 再生
 
-    /// 再生を始め、声の長さ（秒）を返す。再生できなければ nil。
+    /// 再生を始め、声の長さ（秒）を返す。range を渡すと、その範囲だけを流す。再生できなければ nil。
     @discardableResult
-    func play(_ url: URL) async -> TimeInterval? {
+    func play(_ url: URL, range: ClosedRange<TimeInterval>? = nil) async -> TimeInterval? {
         stopPlaying()
         let request = playRequest
-        isPlaying = true
+        playingURL = url
         do {
             // .playback なので、消音モードでも声が出る。
             try await Self.activate(.playback)
@@ -58,15 +60,31 @@ final class AudioService: NSObject {
 
             let player = try AVAudioPlayer(contentsOf: url)
             player.delegate = self
+            if let range { player.currentTime = range.lowerBound }
             guard player.play() else {
                 stopPlaying()
                 return nil
             }
             self.player = player
-            return player.duration
+            guard let range else { return player.duration }
+            let length = range.upperBound - range.lowerBound
+            Task {
+                try? await Task.sleep(for: .seconds(length))
+                if request == playRequest { stopPlaying() }
+            }
+            return length
         } catch {
             if request == playRequest { stopPlaying() }
             return nil
+        }
+    }
+
+    /// 確認用の再生ボタン。その声が再生中なら止め、そうでなければ流す。
+    func togglePlaying(_ url: URL, range: ClosedRange<TimeInterval>? = nil) {
+        if playingURL == url {
+            stopPlaying()
+        } else {
+            Task { await play(url, range: range) }
         }
     }
 
@@ -74,7 +92,7 @@ final class AudioService: NSObject {
         playRequest += 1
         player?.stop()
         player = nil
-        isPlaying = false
+        playingURL = nil
     }
 
     // MARK: 録音

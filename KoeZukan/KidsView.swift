@@ -5,6 +5,8 @@ import SwiftUI
 struct KidsView: View {
     /// 1画面に並べる写真の数。大きく見せたいときは 2 にする。
     private let cardsPerPage = 4
+    /// 声が終わってから一覧に戻るまでの秒数。
+    private let secondsBeforeClosing: TimeInterval = 1
 
     private struct Showing: Equatable {
         var card: WordCard
@@ -15,6 +17,12 @@ struct KidsView: View {
     @Query(sort: \WordCard.createdAt) private var cards: [WordCard]
     @State private var showing: Showing?
     @State private var isParentMode = false
+
+    init() {
+        // 標準の白い点は、クリーム色の背景では見えにくい。
+        UIPageControl.appearance().currentPageIndicatorTintColor = .systemOrange
+        UIPageControl.appearance().pageIndicatorTintColor = .systemGray3
+    }
 
     private var pages: [[WordCard]] {
         stride(from: 0, to: cards.count, by: cardsPerPage).map {
@@ -96,39 +104,62 @@ struct KidsView: View {
         if let url = MediaStore.url(for: showing.card.voiceFile), let duration = await audio.play(url) {
             seconds = duration
         }
-        try? await Task.sleep(for: .seconds(seconds + 2))
+        try? await Task.sleep(for: .seconds(seconds + secondsBeforeClosing))
         guard !Task.isCancelled else { return }
         withAnimation(.easeOut(duration: 0.3)) { self.showing = nil }
     }
 }
 
+/// シール帳のように、白いふちの写真を少し傾けて並べる。
 private struct CardGrid: View {
     let cards: [WordCard]
     let tap: (WordCard) -> Void
-    private let spacing: CGFloat = 16
+    private let spacing: CGFloat = 12
+    /// 傾けてもはみ出さないよう、写真を枠より少し小さくする割合。
+    private let fill: CGFloat = 0.94
+    /// 1枚目から順の傾き（度）。
+    private let tilts: [Double] = [-3, 2.5, 2.5, -3]
 
     var body: some View {
         GeometryReader { proxy in
-            let isWide = proxy.size.width > proxy.size.height
-            let columns = cards.count <= 2 ? (isWide ? cards.count : 1) : 2
-            let rows = Int(ceil(Double(cards.count) / Double(columns)))
-            let width = (proxy.size.width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
-            let height = (proxy.size.height - spacing * CGFloat(rows - 1)) / CGFloat(rows)
+            let (columns, sticker) = layout(in: proxy.size)
+            // 余った場所は写真の間に広げず、全体を中央へ寄せる。
+            let slot = CGSize(width: sticker.width / fill, height: sticker.height / fill)
 
             LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(max(width, 1)), spacing: spacing), count: columns),
+                columns: Array(repeating: GridItem(.fixed(slot.width), spacing: spacing), count: columns),
                 spacing: spacing
             ) {
-                ForEach(cards) { card in
+                ForEach(Array(cards.enumerated()), id: \.element.persistentModelID) { index, card in
                     Button { tap(card) } label: {
-                        CardPhoto(file: card.photoFile)
-                            .frame(width: max(width, 1), height: max(height, 1))
+                        CardPhoto(file: card.photoFile, cornerRadius: 14)
+                            .padding(9)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 22))
+                            .frame(width: sticker.width, height: sticker.height)
+                            .contentShape(RoundedRectangle(cornerRadius: 22))
                     }
-                    .buttonStyle(SquishStyle())
+                    .buttonStyle(StickerStyle(tilt: tilts[index % tilts.count]))
                     .accessibilityLabel(card.name)
+                    .frame(width: slot.width, height: slot.height)
                 }
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
+    }
+
+    /// 写真が一番大きくなる列数を選ぶ。写真が切れすぎないように、正方形に近い形にする。
+    private func layout(in size: CGSize) -> (columns: Int, sticker: CGSize) {
+        var best = (columns: 1, sticker: CGSize(width: 1, height: 1))
+        for columns in 1...max(cards.count, 1) {
+            let rows = (cards.count + columns - 1) / columns
+            let width = (size.width - spacing * CGFloat(columns - 1)) / CGFloat(columns) * fill
+            let height = (size.height - spacing * CGFloat(rows - 1)) / CGFloat(rows) * fill
+            let sticker = CGSize(width: min(width, height * 1.3), height: min(height, width * 1.25))
+            if min(width, height) > 0, sticker.width * sticker.height > best.sticker.width * best.sticker.height {
+                best = (columns, sticker)
+            }
+        }
+        return best
     }
 }
 
@@ -189,6 +220,21 @@ private struct SquishStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .animation(.spring(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+/// 押すと、シールがはがれるように浮き上がる。
+private struct StickerStyle: ButtonStyle {
+    let tilt: Double
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
+        configuration.label
+            .compositingGroup()
+            .shadow(color: .black.opacity(isPressed ? 0.28 : 0.16), radius: isPressed ? 14 : 5, y: isPressed ? 10 : 3)
+            .rotationEffect(.degrees(isPressed ? 0 : tilt))
+            .scaleEffect(isPressed ? 1.06 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: isPressed)
     }
 }
 

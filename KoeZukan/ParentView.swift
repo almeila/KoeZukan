@@ -58,7 +58,9 @@ struct ParentView: View {
     }
 
     private func row(_ card: WordCard) -> some View {
-        HStack(spacing: 14) {
+        let voice = MediaStore.url(for: card.voiceFile)
+        let isPlaying = voice != nil && audio.playingURL == voice
+        return HStack(spacing: 14) {
             Button { editing = card } label: {
                 HStack(spacing: 14) {
                     CardPhoto(file: card.photoFile, cornerRadius: 10)
@@ -72,10 +74,12 @@ struct ParentView: View {
             }
             .buttonStyle(.plain)
 
-            Button("声を聞く", systemImage: "speaker.wave.2.fill") {
-                if let url = MediaStore.url(for: card.voiceFile) { Task { await audio.play(url) } }
+            Button(isPlaying ? "再生を止める" : "声を聞く", systemImage: isPlaying ? "stop.fill" : "play.fill") {
+                if let voice { audio.togglePlaying(voice) }
             }
             .labelStyle(.iconOnly)
+            .font(.title3)
+            .frame(width: 44, height: 44)
             .buttonStyle(.borderless)
         }
     }
