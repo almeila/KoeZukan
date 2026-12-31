@@ -30,6 +30,7 @@ SwiftUI / SwiftData / AVFoundation / Speech / PhotosUI。iOS 17以降、Xcode 16
 - `WordCard.swift`：SwiftDataのモデル（ファイル名だけを持つ）
 - `Assets.xcassets`：アプリアイコン（開いた図鑑、くま、声の波）
 - `Previews.swift`：プレビュー用の見本データ（声なし）
+- `README.md` / `docs/`：GitHubの説明ページと紹介動画（`pv.mp4` は音あり、`pv.gif` はREADME表示用）。アプリには含まれない
 
 ## 今の設計
 - 写真と声は端末内だけに保存する。音声認識も端末内で動く場合だけ使う。
