@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Xcode：個人ごとの設定とビルド結果
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+*.xcarchive
+
+# 署名用の証明書と鍵、秘密情報
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+
+# Claude Codeの個人設定
+.claude/settings.local.json
